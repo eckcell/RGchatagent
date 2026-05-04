@@ -222,3 +222,33 @@ main {
         padding: 0 20px;
     }
 }
+
+/* Telegram Floating Button */
+.telegram-float {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 60px;
+    height: 60px;
+    background-color: #229ED9;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(34, 158, 217, 0.4);
+    z-index: 1000;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.telegram-float:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 6px 20px rgba(34, 158, 217, 0.6);
+    color: white;
+}
+
+.telegram-float svg {
+    width: 32px;
+    height: 32px;
+    margin-right: 2px;
+}
