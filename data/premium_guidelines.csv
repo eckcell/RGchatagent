@@ -1,0 +1,13 @@
+insurer,policy_type,base_rate,min_premium,rating_factors,discount_available,loading_factors,payment_options,notes
+AIA Singapore,Group Health Insurance,SGD 200/pax,SGD 1000,Age;Gender;Occupation;Plan Tier,Volume discount (50+ pax): 10%,Pre-existing conditions: +20-50%,Annual;Semi-annual (+3%),Leading in medical benefits
+Great Eastern,Motor Insurance,0.50% of sum insured,SGD 800,NCD;Age;Driving Experience;Vehicle Power,NCD Protector: 10% premium,Young Driver (<27 yrs): +20%,Annual,Competitive NCD scales
+MSIG Insurance,Marine Cargo,0.10% of invoice value,SGD 350,Type of Goods;Route;Packaging;Carrier Quality,Annual turnover discount (>1M): 15%,Fragile goods: +30%,Per shipment;Annual policy,Expert technical pricing
+NTUC Income,Fire Insurance,0.10% of sum insured,SGD 250,Property Value;Occupancy;Fire Protection,LTA 3-year: 10% discount,High-hazard occupancy: +25%,Annual;Monthly,Most affordable for SME
+Tokio Marine,Fire Insurance,0.12% of sum insured,SGD 1200,Sum Insured;Property Type;Security Systems,Fire Alarm Discount: 5%,Timber construction: +50%,Annual;Quarterly (+5%),High capacity for property
+Chubb Insurance,Cyber Insurance,0.25% of annual revenue,SGD 2500,Revenue;Industry Sector;IT Security controls,ISO 27001 Certification: 15% discount,Poor security posture: +40%,Annual,Premium cyber security cover
+Liberty Insurance,Workers' Compensation,0.80% of total wages,SGD 600,Industry Code;Safety Record;Wages,Good Safety Record: 10% Merit,High-risk work (Heights): +30%,Annual,WICA specialist
+QBE Insurance,Construction All Risks,0.30% of contract value,SGD 3000,Project Nature;Duration;Location;Soil conditions,Experienced Contractor: 10% discount,Deep basement works: +40%,Project Duration,Engineering excellence
+AXA Insurance,Group Health Insurance,SGD 250/pax,SGD 1500,Group Size;Plan Options;Historical claims,Low loss ratio: 15% renewal discount,High claims history: +30%,Annual;Quarterly (+5%),Flexible plan designs
+Allianz,Fire Insurance,0.08% of sum insured,SGD 10000,Global risk profile;Asset concentration;Loss history,Global Program Discount: 20%,Multi-territory risk: +15%,Annual,Targeting large corporate
+Sompo Insurance,Construction All Risks,0.35% of contract value,SGD 2500,Technical complexity;Site safety;Contractor experience,Japanese Contractor: 15% discount,Soft ground conditions: +35%,Project Duration,Strong Japanese engineering support
+Etiqa Insurance,Motor Insurance,0.45% of sum insured,SGD 600,Digital profile;Age;NCD;Vehicle Age,Online Direct Discount: 10%,Low NCD (<20%): +15%,Annual;Instalments,Very competitive for private cars

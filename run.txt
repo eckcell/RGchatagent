@@ -1,0 +1,2 @@
+cd riskguard-agent
+python -m http.server 8890

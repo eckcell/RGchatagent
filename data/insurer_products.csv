@@ -1,0 +1,25 @@
+insurer,product_name,policy_type,min_premium,standard_excess,max_sum_insured,key_features,exclusions_summary,renewal_terms,target_segment
+AIA Singapore,AIA Employee Care,Group Health Insurance,SGD 1000,N/A,SGD 500000,Extensive panel clinic network,Pre-existing conditions (unless waived),Annual Renewable,SME & Corporate
+AIA Singapore,AIA Business Protect,Fire Insurance,SGD 500,SGD 500,SGD 10000000,Comprehensive fire and perils,Willful damage,Annual Renewable,SME
+Great Eastern,GE Motor Drive,Motor Insurance,SGD 800,SGD 600,Market Value,Complimentary towing,Racing/Speed trials,Annual Renewable,Private Car Owners
+Great Eastern,GE Business Shield,Public Liability,SGD 400,SGD 500,SGD 2000000,Food poisoning extension included,Contractual liability,Annual Renewable,F&B and Retail
+MSIG Insurance,MarineCargo Plus,Marine Cargo,SGD 350,SGD 500,SGD 5000000,Door-to-door coverage,Ordinary leakage/wear,Annual Renewable,Exporters & Importers
+MSIG Insurance,Commercial Property All Risks,Fire Insurance,SGD 1500,SGD 1000,SGD 50000000,Accidental damage coverage,Pollution/Contamination,Annual Renewable,Industrial & Warehouses
+NTUC Income,SME Business Insurance,Fire Insurance,SGD 250,SGD 300,SGD 5000000,Affordable rates for startups,War/Terrorism,Annual Renewable,Micro-SMEs
+NTUC Income,Fleet Insurance,Motor Insurance,SGD 5000,SGD 1000,Market Value,Customizable fleet rates,Unauthorized drivers,Annual Renewable,Commercial Fleets
+Tokio Marine,Property All Risks,Fire Insurance,SGD 1200,SGD 1000,SGD 100000000,High limit capacity,Subsidence/Landslip,Annual Renewable,Multi-national Corporates
+Tokio Marine,TM Marine Cargo,Marine Cargo,SGD 450,SGD 500,SGD 10000000,Japanese quality service,Inherent vice,Annual Renewable,Japanese Logistics Companies
+Chubb Insurance,Chubb Cyber Enterprise,Cyber Insurance,SGD 2500,SGD 5000,SGD 10000000,Incident response team included,Infrastructure failure,Claims Made basis,Financial Institutions & Tech
+Chubb Insurance,MasterPackage,Public Liability,SGD 1200,SGD 1000,SGD 10000000,High indemnity limits,Professional services,Annual Renewable,Professional Firms
+Liberty Insurance,Liberty Motor,Motor Insurance,SGD 750,SGD 500,Market Value,NCD protector available,Drunk driving,Annual Renewable,Private Individuals
+Liberty Insurance,Workplace Safety Plus,Workers' Compensation,SGD 600,N/A,Statutory Limits,Quick claims settlement,Occupational diseases (not specified),Annual Renewable,Construction & Manufacturing
+QBE Insurance,Trade Credit Insurance,Professional Indemnity,SGD 5000,SGD 10000,SGD 20000000,Bad debt protection,Disputed debts,Annual Renewable,Wholesalers & Distributors
+QBE Insurance,Engineering CAR,Construction All Risks,SGD 3000,SGD 5000,Project Value,Project specific coverage,Defective design,Project duration,Contractors
+AXA Insurance,AXA SmartDrive,Motor Insurance,SGD 850,SGD 600,Market Value,Workshop flexibility,Off-road usage,Annual Renewable,Premium Car Owners
+AXA Insurance,AXA Group Healthcare,Group Health Insurance,SGD 1500,N/A,SGD 1000000,Global coverage options,Cosmetic surgery,Annual Renewable,MNCs
+Allianz,Allianz Global Property,Fire Insurance,SGD 10000,SGD 25000,SGD 500000000,Global master policy,Nuclear risks,Annual Renewable,Large Industrial Groups
+Allianz,Allianz Directors & Officers,Directors & Officers,SGD 5000,SGD 10000,SGD 50000000,Personal asset protection,Fraudulent acts,Claims Made basis,Listed Companies
+Sompo Insurance,Construction CAR,Construction All Risks,SGD 2500,SGD 5000,SGD 50000000,Strong technical engineering team,Wear and tear,Project duration,Engineering Firms
+Sompo Insurance,SME Sompo,Fire Insurance,SGD 350,SGD 500,SGD 2000000,Simplified SME package,Inventory shortage,Annual Renewable,Small Retailers
+Etiqa Insurance,Etiqa Motor,Motor Insurance,SGD 600,SGD 500,Market Value,Fast digital portal,Unlicensed driving,Annual Renewable,Digital-savvy users
+Etiqa Insurance,Etiqa WICA,Workers' Compensation,SGD 400,N/A,Statutory Limits,MAS compliant,Safety regulation breach,Annual Renewable,General SME

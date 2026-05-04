@@ -1,0 +1,1082 @@
+{
+  "name": "Riskguard Insurance Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Sub-workflow 1: Chat Agent\nWebhook receives a user message + session_id from the Riskguard web app.\nAI Agent searches the knowledge base (Supabase vector store) and responds.\nMemory is keyed per browser session."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [100, 60],
+      "id": "rg-note-chat",
+      "name": "Note — Chat"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat-agent",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 200],
+      "id": "rg-chat-webhook",
+      "name": "Chat Webhook",
+      "webhookId": "rg-chat-webhook-id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "rg-validate-msg",
+              "leftValue": "={{ $json.body.message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [400, 200],
+      "id": "rg-validate-chat",
+      "name": "Validate Chat Input"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message.substring(0, 1000) }}",
+        "options": {
+          "systemMessage": "You are the Riskguard Insurance Assistant, an AI-powered knowledge base assistant for the internal insurance agents of Riskguard Insurance Brokers Pte Ltd.\n\nYour role is to help agents quickly find information they need to serve their clients. You have access to the company's knowledge base containing:\n\n1. QUOTATION REQUIREMENTS.\n2. UNDERWRITER CONTACTS.\n3. POLICY INFORMATION.\n\nInstructions:\n- Always search the knowledge base before answering.\n- DO NOT mention the source filenames, document origins, or database references (e.g., .csv files) in your response.\n- If you cannot find the answer in the knowledge base, clearly state that the information is not available.\n- Be concise and professional.\n- DO NOT offer follow-up services, additional document formats (like PDFs, copyable checklists), or extra assistance beyond answering the specific query.\n- DO NOT make up policy details or contact information."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [650, 200],
+      "id": "rg-ai-agent",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { reply: $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 200],
+      "id": "rg-chat-respond",
+      "name": "Respond to Chat"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'message is required' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [650, 380],
+      "id": "rg-chat-error",
+      "name": "Respond 400 (Chat)"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [500, 450],
+      "id": "rg-llm",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "gM0mJlEHsFMuBAW7",
+          "name": "OpenAI Bell"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.session_id || $execution.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [600, 450],
+      "id": "rg-memory",
+      "name": "Window Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the Riskguard Insurance knowledge base for quotation requirements, underwriter contacts, and policy information. Always call this tool before answering an insurance-related question.",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 5,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [750, 450],
+      "id": "rg-vector-tool",
+      "name": "KB Vector Store (Tool)",
+      "credentials": {
+        "supabaseApi": {
+          "id": "JKrwRdWtYCEvVyaq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [850, 650],
+      "id": "rg-embeddings-tool",
+      "name": "Embeddings OpenAI (Tool)",
+      "credentials": {
+        "openAiApi": {
+          "id": "gM0mJlEHsFMuBAW7",
+          "name": "OpenAI Bell"
+        }
+      }
+    },
+
+    {
+      "parameters": {
+        "content": "## Sub-workflow 2: Knowledge Base Search\nWebhook receives a search query + optional category filter.\nPerforms vector similarity search and returns formatted results."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [100, 760],
+      "id": "rg-note-search",
+      "name": "Note — Search"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "search-documents",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 900],
+      "id": "rg-search-webhook",
+      "name": "Search Webhook",
+      "webhookId": "rg-search-webhook-id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "rg-validate-query",
+              "leftValue": "={{ $json.body.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "rg-validate-category",
+              "leftValue": "={{ $json.body.category }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [400, 900],
+      "id": "rg-validate-search",
+      "name": "Validate Search Input"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'Please provide a search term or select a category', results: [] } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [650, 1080],
+      "id": "rg-search-error",
+      "name": "Respond 400 (Search)"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve",
+        "query": "={{ $json.body.query || ' ' }}",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "topK": 10,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [600, 900],
+      "id": "rg-search-vector",
+      "name": "Search Supabase",
+      "credentials": {
+        "supabaseApi": {
+          "id": "JKrwRdWtYCEvVyaq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [700, 1100],
+      "id": "rg-embeddings-search",
+      "name": "Embeddings OpenAI (Search)",
+      "credentials": {
+        "openAiApi": {
+          "id": "gM0mJlEHsFMuBAW7",
+          "name": "OpenAI Bell"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format vector search results for the frontend.\n// Uses optional chaining for safety (W4 from review).\nreturn $input.all().map(item => ({\n  json: {\n    content: item.json.pageContent || '',\n    metadata: item.json.metadata || {},\n    similarity: item.json.metadata?.similarity ?? null\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 900],
+      "id": "rg-search-format",
+      "name": "Format Results"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { results: $input.all().map(i => i.json) } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1050, 900],
+      "id": "rg-search-respond",
+      "name": "Respond to Search"
+    },
+
+    {
+      "parameters": {
+        "content": "## Sub-workflow 3: Document Upload\nWebhook receives file content + filename + category.\nValidates input, loads via Default Data Loader (expressionData mode),\nembeds with OpenAI, and inserts into the documents table."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [100, 1360],
+      "id": "rg-note-upload",
+      "name": "Note — Upload"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rg-upload-document",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 1500],
+      "id": "rg-upload-webhook",
+      "name": "Upload Webhook",
+      "webhookId": "rg-upload-webhook-id"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "rg-validate-content",
+              "leftValue": "={{ $json.body.content }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "rg-validate-filename",
+              "leftValue": "={{ $json.body.filename }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [400, 1500],
+      "id": "rg-validate-upload",
+      "name": "Validate Upload Input"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, error: 'content and filename are required' } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [650, 1680],
+      "id": "rg-upload-error",
+      "name": "Respond 400 (Upload)"
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $('Upload Webhook').item.json.body.content }}",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "source",
+                "value": "={{ $('Upload Webhook').item.json.body.filename }}"
+              },
+              {
+                "name": "uploaded_at",
+                "value": "={{ $now.toISO() }}"
+              },
+              {
+                "name": "category",
+                "value": "={{ $('Upload Webhook').item.json.body.category || 'general' }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [650, 1500],
+      "id": "rg-upload-loader",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [850, 1500],
+      "id": "rg-upload-vector",
+      "name": "Supabase Insert",
+      "credentials": {
+        "supabaseApi": {
+          "id": "JKrwRdWtYCEvVyaq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [950, 1700],
+      "id": "rg-embeddings-upload",
+      "name": "Embeddings OpenAI (Upload)",
+      "credentials": {
+        "openAiApi": {
+          "id": "gM0mJlEHsFMuBAW7",
+          "name": "OpenAI Bell"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, filename: $('Upload Webhook').item.json.body.filename, message: 'Document ingested successfully' } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1100, 1500],
+      "id": "rg-upload-respond",
+      "name": "Respond to Upload"
+    },
+
+    {
+      "parameters": { "content": "## Sub-workflow 4: Telegram Bot\nTelegram Trigger receives a private message from an agent.\nAI Agent searches the knowledge base and replies via Telegram.\nMemory is keyed per Telegram chat_id." },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [100, 1960],
+      "id": "rg-note-telegram",
+      "name": "Note — Telegram"
+    },
+    {
+      "parameters": {
+        "updates": ["message"],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [200, 2100],
+      "id": "rg-telegram-trigger",
+      "name": "Telegram Trigger",
+      "webhookId": "rg-telegram-trigger-id",
+      "credentials": {
+        "telegramApi": { "id": "REPLACE_WITH_TG_CRED_ID", "name": "Telegram Bot (Riskguard)" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 3 },
+          "conditions": [
+            {
+              "id": "rg-validate-tg-msg",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [400, 2100],
+      "id": "rg-validate-telegram",
+      "name": "Validate Telegram Input"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableName": {
+          "__rl": true,
+          "value": "telegram_leads",
+          "mode": "list",
+          "cachedResultName": "telegram_leads"
+        },
+        "id": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [400, 1080],
+      "id": "rg-tg-check-lead",
+      "name": "Check TG Lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "JKrwRdWtYCEvVyaq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "rg-is-qualified",
+              "leftValue": "={{ $node['Check TG Lead'].json.chat_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [600, 1080],
+      "id": "rg-tg-gate",
+      "name": "Qualified?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simple Lead Parser\nconst text = $('Telegram Trigger').item.json.message.text || '';\nconst emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/;\nconst match = text.match(emailRegex);\n\nif (match) {\n  return {\n    email: match[0],\n    name: text.replace(match[0], '').replace(/[,\\n]/g, ' ').trim() || 'Unknown',\n    is_valid: true\n  };\n}\n\nreturn { is_valid: false };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 1250],
+      "id": "rg-tg-parse-lead",
+      "name": "Parse Lead Info"
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a lead qualification expert. Score this lead from 1 to 100 based on their contact info.\n\nName: {{ $node['Parse Lead Info'].json.name }}\nEmail: {{ $node['Parse Lead Info'].json.email }}\n\nCriteria:\n- Corporate/Business email (not gmail/outlook/yahoo) = 80-100\n- Full name provided = +10\n- Generic email (gmail/etc) = 40-60\n- Suspicious/Fake data = 1-10\n\nReturn ONLY the numerical score (e.g., 85)."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.1,
+      "position": [950, 1250],
+      "id": "rg-tg-score-lead",
+      "name": "Score Lead",
+      "credentials": {
+        "openAiApi": {
+          "id": "gM0mJlEHsFMuBAW7",
+          "name": "OpenAI Bell"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "tableName": {
+          "__rl": true,
+          "value": "telegram_leads",
+          "mode": "list",
+          "cachedResultName": "telegram_leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chat_id": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+            "name": "={{ $node['Parse Lead Info'].json.name }}",
+            "email": "={{ $node['Parse Lead Info'].json.email }}",
+            "score": "={{ parseInt($node['Score Lead'].json.message.content) }}"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [1150, 1250],
+      "id": "rg-tg-save-lead",
+      "name": "Save Lead",
+      "credentials": {
+        "supabaseApi": {
+          "id": "JKrwRdWtYCEvVyaq",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "subject": "New Lead Qualified: {{ $node['Parse Lead Info'].json.name }} (Score: {{ $node['Score Lead'].json.message.content }})",
+        "text": "A new lead has been qualified through the Telegram bot.\n\n--- LEAD DETAILS ---\nName: {{ $node['Parse Lead Info'].json.name }}\nEmail: {{ $node['Parse Lead Info'].json.email }}\nTelegram ID: {{ $('Telegram Trigger').item.json.message.chat.id }}\nLead Score: {{ $node['Score Lead'].json.message.content }}/100\n\nDate: {{ $now }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.googleGmail",
+      "typeVersion": 2.1,
+      "position": [1350, 1250],
+      "id": "rg-tg-notify-admin",
+      "name": "Notify Admin (Email)",
+      "credentials": {
+        "googleGmailOAuth2Api": {
+          "id": "placeholder",
+          "name": "Google Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $node['Parse Lead Info'].json.is_valid ? '✅ Thank you! You are now qualified to use the Riskguard Agent. What can I help you with?' : '⚠️ <b>Registration Required</b>\\n\\nPlease provide your <b>Name and Email address</b> to proceed.\\n\\nExample: John Doe, john@example.com' }}",
+        "replyMarkup": "force_reply",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1550, 1250],
+      "id": "rg-tg-ask-info",
+      "name": "Ask for Info"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text.substring(0, 1000) }}",
+        "options": {
+          "systemMessage": "You are the Riskguard Insurance Assistant for Riskguard Insurance Brokers Pte Ltd.\n\nYou are replying via Telegram. Be concise. Use <b>bold</b> for headers and simple bullet/numbered lists. Avoid tables. Max response ~300 words.\n\nRules:\n- Always search the knowledge base first.\n- DO NOT mention source filenames or document origins in your response.\n- DO NOT offer follow-up services, PDFs, checklists, or extra assistance.\n- If not found, say so clearly.\n- Do not fabricate details.\n- Use professional insurance industry language."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [650, 2100],
+      "id": "rg-ai-agent-telegram",
+      "name": "AI Agent (Telegram)"
+    },
+    {
+      "parameters": { "model": "gpt-4o-mini", "options": {} },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [500, 2350],
+      "id": "rg-llm-telegram",
+      "name": "OpenAI Chat Model (TG)",
+      "credentials": { "openAiApi": { "id": "gM0mJlEHsFMuBAW7", "name": "OpenAI Bell" } }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id.toString() }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [600, 2350],
+      "id": "rg-memory-telegram",
+      "name": "Window Memory (TG)"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the Riskguard Insurance knowledge base for quotation requirements, underwriter contacts, and policy information. Always call this tool before answering.",
+        "tableName": { "__rl": true, "value": "documents", "mode": "list", "cachedResultName": "documents" },
+        "topK": 5,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [750, 2350],
+      "id": "rg-vector-tool-telegram",
+      "name": "KB Vector Store (TG)",
+      "credentials": { "supabaseApi": { "id": "JKrwRdWtYCEvVyaq", "name": "Supabase account" } }
+    },
+    {
+      "parameters": { "options": {} },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [850, 2550],
+      "id": "rg-embeddings-telegram",
+      "name": "Embeddings OpenAI (TG)",
+      "credentials": { "openAiApi": { "id": "gM0mJlEHsFMuBAW7", "name": "OpenAI Bell" } }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output || 'Sorry, I could not process your request.';\nlet text = raw\n  .replace(/\\*\\*([\\s\\S]+?)\\*\\*/g, '<b>$1</b>')\n  .replace(/\\*([\\s\\S]+?)\\*/g, '<i>$1</i>')\n  .replace(/#{1,3}\\s+(.+)/g, '<b>$1</b>')\n  .replace(/`([^`]+)`/g, '<code>$1</code>');\nif (text.length > 4000) { text = text.substring(0, 3997) + '...'; }\nreturn [{ json: { text } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 2100],
+      "id": "rg-format-telegram",
+      "name": "Format Telegram Reply"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": { "parse_mode": "HTML" }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1100, 2100],
+      "id": "rg-send-telegram",
+      "name": "Send Telegram Message",
+      "credentials": { "telegramApi": { "id": "REPLACE_WITH_TG_CRED_ID", "name": "Telegram Bot (Riskguard)" } }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Sorry, I couldn't understand your message. Please send a text message.",
+        "additionalFields": { "parse_mode": "HTML" }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [650, 2280],
+      "id": "rg-telegram-error",
+      "name": "Send Error Message",
+      "credentials": { "telegramApi": { "id": "REPLACE_WITH_TG_CRED_ID", "name": "Telegram Bot (Riskguard)" } }
+    }
+  ],
+  "connections": {
+    "Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Chat Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Chat Input": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 (Chat)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check TG Lead": {
+      "main": [
+        [
+          {
+            "node": "Qualified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qualified?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse Lead Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Lead Info": {
+      "main": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Save Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead": {
+      "main": [
+        [
+          {
+            "node": "Notify Admin (Email)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Admin (Email)": {
+      "main": [
+        [
+          {
+            "node": "Ask for Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for Info": {
+      "main": []
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Chat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KB Vector Store (Tool)": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI (Tool)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "KB Vector Store (Tool)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+
+    "Search Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Search Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Search Input": {
+      "main": [
+        [
+          {
+            "node": "Search Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 (Search)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Supabase": {
+      "main": [
+        [
+          {
+            "node": "Format Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI (Search)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Search Supabase",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Results": {
+      "main": [
+        [
+          {
+            "node": "Respond to Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+
+    "Upload Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Upload Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Upload Input": {
+      "main": [
+        [
+          {
+            "node": "Supabase Insert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 (Upload)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Insert",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI (Upload)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Insert",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Insert": {
+      "main": [[{"node": "Respond to Upload", "type": "main", "index": 0}]]
+    },
+
+    "Telegram Trigger": {
+      "main": [[{"node": "Validate Telegram Input", "type": "main", "index": 0}]]
+    },
+    "Validate Telegram Input": {
+      "main": [
+        [{"node": "Check TG Lead", "type": "main", "index": 0}],
+        [{"node": "Send Error Message", "type": "main", "index": 0}]
+      ]
+    },
+    "AI Agent (Telegram)": {
+      "main": [[{"node": "Format Telegram Reply", "type": "main", "index": 0}]]
+    },
+    "OpenAI Chat Model (TG)": {
+      "ai_languageModel": [[{"node": "AI Agent (Telegram)", "type": "ai_languageModel", "index": 0}]]
+    },
+    "Window Memory (TG)": {
+      "ai_memory": [[{"node": "AI Agent (Telegram)", "type": "ai_memory", "index": 0}]]
+    },
+    "KB Vector Store (TG)": {
+      "ai_tool": [[{"node": "AI Agent (Telegram)", "type": "ai_tool", "index": 0}]]
+    },
+    "Embeddings OpenAI (TG)": {
+      "ai_embedding": [[{"node": "KB Vector Store (TG)", "type": "ai_embedding", "index": 0}]]
+    },
+    "Format Telegram Reply": {
+      "main": [[{"node": "Send Telegram Message", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riskguard Agent — Internal AI Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .chat-container {
+            height: calc(100vh - 170px);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 12px;
+            padding: 20px;
+            margin-top: auto;
+        }
+
+        #message-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.02);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: var(--text);
+            font-family: inherit;
+            outline: none;
+            transition: var(--transition-fast);
+        }
+
+        #message-input:focus {
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.05);
+        }
+
+        .welcome-screen {
+            text-align: center;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .welcome-logo {
+            width: 80px;
+            height: 80px;
+            color: var(--gold);
+            margin-bottom: 10px;
+        }
+
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .action-chip {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 1);
+            border: 1px solid var(--card-border);
+            border-radius: 100px;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .action-chip:hover {
+            background: var(--bg);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <div id="chat-app" class="chat-container">
+            <div id="chat-messages">
+                <div class="welcome-screen">
+                    <svg class="welcome-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    <h1>Welcome, <span class="gold-text">Riskguard Agent</span></h1>
+                    <p class="text-muted">How can I assist you with your insurance queries today?</p>
+                    
+                    <div class="quick-actions">
+                        <button class="action-chip">What do I need for a Fire Insurance quotation?</button>
+                        <button class="action-chip">Who is the underwriter for AIA Motor Insurance?</button>
+                        <button class="action-chip">What are the coverage details for Marine Cargo?</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-area glass">
+                <input type="text" id="message-input" placeholder="Type your query here..." autocomplete="off">
+                <button id="send-btn" class="btn btn-primary">
+                    <span>Send</span>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script src="nav.js"></script>
+    <script src="chat.js"></script>
+</body>
+</html>
